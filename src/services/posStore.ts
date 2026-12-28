@@ -2204,6 +2204,234 @@ export async function recordReceivablePayment(
   }
 }
 
+export interface MultiPaymentAllocationInput {
+  receivable: Receivable;
+  amount: number;
+  lateFeeAdded?: number;
+}
+
+export interface MultiPaymentReceiptAllocation {
+  receivableId: string;
+  folio: string;
+  kind: ReceivableKind;
+  previousBalance: number;
+  lateFeeAdded: number;
+  amountApplied: number;
+  newBalance: number;
+  settled: boolean;
+  nextDueDate: string;
+}
+
+export interface MultiPaymentReceiptResult {
+  receiptFolio: string;
+  customerId: string;
+  customerName: string;
+  customerPhone?: string;
+  totalApplied: number;
+  totalLateFee: number;
+  previousCustomerBalance: number;
+  newCustomerBalance: number;
+  method: SimplePaymentMethod;
+  cashReceived: number;
+  changeGiven: number;
+  reference: string;
+  notes: string;
+  cashierName: string;
+  createdAtIso: string;
+  allocations: MultiPaymentReceiptAllocation[];
+}
+
+export async function recordMultiReceivablePayment(
+  storeId: string,
+  customer: Customer,
+  allocationsInput: MultiPaymentAllocationInput[],
+  method: SimplePaymentMethod,
+  notes: string,
+  activeCashSession: CashSession | null,
+  options?: {
+    cashReceived?: number;
+    reference?: string;
+  },
+): Promise<MultiPaymentReceiptResult> {
+  const actor = currentActor();
+  if (method === 'efectivo' && !activeCashSession) {
+    throw new Error('La caja está cerrada. Abre un turno antes de registrar abonos en efectivo.');
+  }
+
+  const receiptCode = `${Date.now().toString(36).slice(-4)}${Math.random().toString(36).slice(2, 4)}`.toUpperCase();
+  const receiptFolio = `AB-${receiptCode}`;
+  const cleanRef = safeStr(options?.reference, 60);
+  const cleanNotes = safeStr(notes, 140);
+
+  const computed: Array<{
+    receivable: Receivable;
+    updatedTotal: number;
+    applied: number;
+    lateFee: number;
+    newPaid: number;
+    newBalance: number;
+    newInstallments: number;
+    nextStatus: Receivable['status'];
+    nextDue: string;
+    newLateFeeAmount: number;
+  }> = [];
+
+  for (const item of allocationsInput) {
+    const r = item.receivable;
+    const lateFee = roundMoney(Math.max(0, item.lateFeeAdded ?? 0));
+    const updatedTotal = roundMoney(r.totalWithInterest + lateFee);
+    const maxPayable = roundMoney(r.balanceDue + lateFee);
+    const applied = roundMoney(Math.min(maxPayable, Math.max(0, item.amount)));
+    if (applied <= 0) continue;
+
+    const newPaid = roundMoney(r.paidAmount + applied);
+    const newBalance = roundMoney(Math.max(0, updatedTotal - newPaid));
+    const newInstallments = r.installmentAmount > 0
+      ? Math.min(r.installmentCount, Math.floor(newPaid / r.installmentAmount + 0.01))
+      : r.paidInstallments;
+    const nextStatus: Receivable['status'] =
+      newBalance <= 0.01 ? 'liquidada' : r.status === 'vencida' ? 'corriente' : r.status;
+    const nextDue =
+      newBalance <= 0.01
+        ? r.nextDueDate
+        : addFrequencyISO(r.nextDueDate, r.frequency, newInstallments > r.paidInstallments ? 1 : 0);
+    const newLateFeeAmount = roundMoney((r.lateFeeAmount ?? 0) + lateFee);
+
+    computed.push({
+      receivable: r,
+      updatedTotal,
+      applied,
+      lateFee,
+      newPaid,
+      newBalance,
+      newInstallments,
+      nextStatus,
+      nextDue,
+      newLateFeeAmount,
+    });
+  }
+
+  if (computed.length === 0) {
+    throw new Error('Ingresa un monto mayor a $0.00 para registrar el abono.');
+  }
+
+  const totalApplied = roundMoney(computed.reduce((acc, c) => acc + c.applied, 0));
+  const totalLateFee = roundMoney(computed.reduce((acc, c) => acc + c.lateFee, 0));
+  const cashReceived =
+    method === 'efectivo'
+      ? roundMoney(Math.max(totalApplied, Number(options?.cashReceived) || totalApplied))
+      : totalApplied;
+  const changeGiven = method === 'efectivo' ? roundMoney(Math.max(0, cashReceived - totalApplied)) : 0;
+
+  const previousCustomerBalance = roundMoney(Math.max(0, customer.creditBalance));
+  const newCustomerBalance = roundMoney(Math.max(0, previousCustomerBalance + totalLateFee - totalApplied));
+
+  try {
+    const batch = writeBatch(db);
+
+    for (const c of computed) {
+      const r = c.receivable;
+      const noteParts: string[] = [`Recibo ${receiptFolio}`];
+      if (cleanRef) noteParts.push(`Ref: ${cleanRef}`);
+      if (cleanNotes) noteParts.push(cleanNotes);
+      if (c.lateFee > 0) noteParts.push(`Incluye mora $${c.lateFee.toFixed(2)}`);
+
+      batch.update(doc(db, 'stores', storeId, 'receivables', r.id), {
+        totalWithInterest: c.updatedTotal,
+        paidAmount: c.newPaid,
+        balanceDue: c.newBalance,
+        paidInstallments: c.newInstallments,
+        nextDueDate: c.nextDue,
+        status: c.nextStatus,
+        lateFeeAmount: c.newLateFeeAmount,
+        updatedAt: serverTimestamp(),
+      });
+
+      batch.set(doc(db, 'stores', storeId, 'receivables', r.id, 'payments', makeId('abono')), {
+        ownerId: storeId,
+        receivableId: r.id,
+        amount: c.applied,
+        lateFeeAdded: c.lateFee,
+        method,
+        previousBalance: r.balanceDue,
+        newBalance: c.newBalance,
+        cashSessionId: activeCashSession?.id ?? '',
+        notes: safeStr(noteParts.join(' · '), 240),
+        userId: actor.uid,
+        userName: actor.name,
+        createdAt: serverTimestamp(),
+      });
+    }
+
+    batch.update(doc(db, 'stores', storeId, 'customers', customer.id), {
+      creditBalance: newCustomerBalance,
+      updatedAt: serverTimestamp(),
+    });
+
+    if (activeCashSession && method === 'efectivo') {
+      const receivableCollectionsCash = roundMoney(activeCashSession.receivableCollectionsCash + totalApplied);
+      const expectedCash = roundMoney(
+        activeCashSession.openingFund +
+          activeCashSession.cashSales +
+          activeCashSession.creditDownPayments +
+          receivableCollectionsCash +
+          activeCashSession.cashIn -
+          activeCashSession.payablePaymentsCash -
+          activeCashSession.cashOut,
+      );
+      batch.update(doc(db, 'stores', storeId, 'cashSessions', activeCashSession.id), {
+        receivableCollectionsCash,
+        expectedCash,
+        updatedAt: serverTimestamp(),
+      });
+    }
+
+    const foliosLabel = computed.map((c) => c.receivable.folio).join(', ');
+    addAuditToBatch(
+      batch,
+      storeId,
+      'abono_cxc',
+      'customer',
+      customer.id,
+      `Abono ${receiptFolio} por $${totalApplied.toFixed(2)} (${method})${totalLateFee > 0 ? ` + mora $${totalLateFee.toFixed(2)}` : ''}${cleanRef ? ` [Ref: ${cleanRef}]` : ''} a [${foliosLabel}] - ${customer.name}`,
+    );
+
+    await batch.commit();
+
+    return {
+      receiptFolio,
+      customerId: customer.id,
+      customerName: customer.name,
+      customerPhone: customer.phone || undefined,
+      totalApplied,
+      totalLateFee,
+      previousCustomerBalance,
+      newCustomerBalance,
+      method,
+      cashReceived,
+      changeGiven,
+      reference: cleanRef,
+      notes: cleanNotes,
+      cashierName: actor.name,
+      createdAtIso: new Date().toISOString(),
+      allocations: computed.map((c) => ({
+        receivableId: c.receivable.id,
+        folio: c.receivable.folio,
+        kind: c.receivable.kind,
+        previousBalance: c.receivable.balanceDue,
+        lateFeeAdded: c.lateFee,
+        amountApplied: c.applied,
+        newBalance: c.newBalance,
+        settled: c.newBalance <= 0.01,
+        nextDueDate: c.nextDue,
+      })),
+    };
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, `stores/${storeId}/customers/${customer.id}/multiAbono`);
+    throw err;
+  }
+}
+
 export async function waiveReceivableLateFee(
   storeId: string,
   receivable: Receivable,

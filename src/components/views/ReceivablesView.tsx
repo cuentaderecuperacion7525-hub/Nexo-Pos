@@ -30,9 +30,13 @@ import {
   getReceivablePayments,
   getSaleItems,
   markApartadoDelivered,
+  MultiPaymentReceiptResult,
+  recordMultiReceivablePayment,
   recordReceivablePayment,
   waiveReceivableLateFee,
 } from '../../services/posStore';
+import { CajaAbonosPanel } from '../CajaAbonosPanel';
+import { AbonoReceiptModal } from '../AbonoReceiptModal';
 
 interface ReceivablesViewProps {
   storeId: string;
@@ -75,11 +79,7 @@ export function ReceivablesView({
   const [avalName, setAvalName] = useState('');
   const [createOpen, setCreateOpen] = useState(false);
   const [lookupCustomerId, setLookupCustomerId] = useState('');
-  const lookupCustomer = data.customers.find((c) => c.id === lookupCustomerId);
-  const lookupCustomerReceivables = useMemo(() => {
-    if (!lookupCustomerId) return [];
-    return data.receivables.filter((r) => r.customerId === lookupCustomerId && r.balanceDue > 0.01);
-  }, [data.receivables, lookupCustomerId]);
+  const [abonoReceipt, setAbonoReceipt] = useState<MultiPaymentReceiptResult | null>(null);
   const [itemsTarget, setItemsTarget] = useState<Receivable | null>(null);
   const [saleItemsRows, setSaleItemsRows] = useState<SaleItem[]>([]);
   const [loadingItems, setLoadingItems] = useState(false);
@@ -219,13 +219,26 @@ export function ReceivablesView({
     setSaving(true);
     try {
       const cust = data.customers.find((c) => c.id === payTarget.customerId);
-      await recordReceivablePayment(storeId, payTarget, cust, amt, payMethod, payNotes, activeCashSession, lateFee);
+      let receipt: MultiPaymentReceiptResult | null = null;
+      if (cust) {
+        receipt = await recordMultiReceivablePayment(
+          storeId,
+          cust,
+          [{ receivable: payTarget, amount: amt, lateFeeAdded: lateFee }],
+          payMethod,
+          payNotes,
+          activeCashSession,
+        );
+      } else {
+        await recordReceivablePayment(storeId, payTarget, undefined, amt, payMethod, payNotes, activeCashSession, lateFee);
+      }
       setPayTarget(null);
       setPayAmount('');
       setLateFeeInput('0');
       setPayNotes('');
       setPayError(null);
       await onReload();
+      if (receipt) setAbonoReceipt(receipt);
     } catch (err) {
       setPayError(err instanceof Error ? err.message : 'No se pudo registrar el abono.');
     } finally {
@@ -348,126 +361,19 @@ export function ReceivablesView({
         </div>
       </section>
 
-      {/* Customer Lookup & Direct Payment Card */}
-      <section className="bg-white border border-slate-200 rounded-2xl p-5 space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
-          <div>
-            <h3 className="font-display text-sm font-bold text-slate-900">
-              Consulta Rápida por Cliente (Perfil y Compras Pendientes)
-            </h3>
-            <p className="text-xs text-slate-500">
-              Ingresa o selecciona un cliente para ver su información, límite de crédito y todas sus compras pendientes por pagar.
-            </p>
-          </div>
-          <select
-            value={lookupCustomerId}
-            onChange={(e) => setLookupCustomerId(e.target.value)}
-            className="min-h-[40px] text-xs border border-slate-200 rounded-xl px-3 bg-white text-slate-800 font-medium max-w-sm w-full"
-          >
-            <option value="">Elegir cliente por nombre o teléfono...</option>
-            {data.customers.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name} {c.phone ? `(${c.phone})` : ''} — Saldo: {money(c.creditBalance)}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        {lookupCustomer ? (
-          <div className="space-y-4">
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <div className="bg-slate-50 border border-slate-200 rounded-xl p-3">
-                <div className="text-[11px] text-slate-500">Nombre del cliente</div>
-                <div className="mt-0.5 text-xs font-bold text-slate-900 truncate">{lookupCustomer.name}</div>
-                <div className="text-[10px] text-slate-500 font-mono">{lookupCustomer.phone || 'Sin teléfono'}</div>
-              </div>
-              <div className="bg-slate-50 border border-slate-200 rounded-xl p-3">
-                <div className="text-[11px] text-slate-500">Dirección</div>
-                <div className="mt-0.5 text-xs font-semibold text-slate-800 truncate">{lookupCustomer.address || '—'}</div>
-                <div className="text-[10px] text-slate-400">Socio desde: {formatDateShort(lookupCustomer.createdAt)}</div>
-              </div>
-              <div className="bg-slate-50 border border-slate-200 rounded-xl p-3">
-                <div className="text-[11px] text-slate-500">Límite de crédito</div>
-                <div className="mt-0.5 font-mono text-xs font-bold text-slate-900 tabular-nums">{money(lookupCustomer.creditLimit)}</div>
-                <div className="text-[10px] text-[#0D6E62]">Disponible: {money(Math.max(0, lookupCustomer.creditLimit - lookupCustomer.creditBalance))}</div>
-              </div>
-              <div className="bg-slate-50 border border-slate-200 rounded-xl p-3">
-                <div className="text-[11px] text-slate-500">Saldo actual total</div>
-                <div className="mt-0.5 font-mono text-xs font-bold text-[#B45309] tabular-nums">{money(lookupCustomer.creditBalance)}</div>
-                <div className="text-[10px] text-slate-500">{lookupCustomerReceivables.length} cuenta(s) pendiente(s)</div>
-              </div>
-            </div>
-
-            <div>
-              <div className="text-xs font-bold text-slate-900 mb-2">
-                Todas sus compras pendientes por pagar ({lookupCustomerReceivables.length})
-              </div>
-              {lookupCustomerReceivables.length === 0 ? (
-                <div className="bg-slate-50 border border-slate-200 rounded-xl p-6 text-center text-xs text-slate-500">
-                  ¡Este cliente no tiene compras pendientes por pagar! Su cuenta está al corriente.
-                </div>
-              ) : (
-                <div className="border border-slate-200 rounded-xl overflow-hidden">
-                  <table className="w-full text-xs">
-                    <thead className="bg-slate-50 text-slate-500">
-                      <tr>
-                        <th className="text-left px-4 py-2.5 font-medium">Folio / Concepto</th>
-                        <th className="text-left px-3 py-2.5 font-medium">Tipo</th>
-                        <th className="text-left px-3 py-2.5 font-medium">Próximo vencimiento</th>
-                        <th className="text-right px-3 py-2.5 font-medium">Total</th>
-                        <th className="text-right px-3 py-2.5 font-medium">Abonado</th>
-                        <th className="text-right px-3 py-2.5 font-medium">Saldo pendiente</th>
-                        <th className="text-right px-4 py-2.5 font-medium">Opción de pago</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100">
-                      {lookupCustomerReceivables.map((r) => {
-                        const overdue = isOverdue(r.nextDueDate, r.balanceDue);
-                        return (
-                          <tr key={r.id}>
-                            <td className="px-4 py-3">
-                              <div className="font-mono font-semibold text-slate-900">{r.folio}</div>
-                              <div className="text-[11px] text-slate-500 truncate max-w-xs">{r.notes || r.kind}</div>
-                            </td>
-                            <td className="px-3 py-3 capitalize text-slate-700">{r.kind}</td>
-                            <td className={`px-3 py-3 font-mono ${overdue ? 'text-[#B91C1C] font-semibold' : 'text-slate-600'}`}>
-                              {formatDateShort(r.nextDueDate)} {overdue ? '(Vencida)' : ''}
-                            </td>
-                            <td className="px-3 py-3 text-right font-mono tabular-nums text-slate-700">{money(r.totalWithInterest)}</td>
-                            <td className="px-3 py-3 text-right font-mono tabular-nums text-[#0D6E62]">{money(r.paidAmount)}</td>
-                            <td className="px-3 py-3 text-right font-mono tabular-nums font-bold text-slate-900">{money(r.balanceDue)}</td>
-                            <td className="px-4 py-3 text-right whitespace-nowrap">
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  const autoFee = getAutoLateFee(r);
-                                  setPayError(null);
-                                  setPayTarget(r);
-                                  setLateFeeInput(String(autoFee));
-                                  setPayAmount(
-                                    String(roundMoney(Math.min(r.balanceDue + autoFee, (r.installmentAmount || r.balanceDue) + autoFee))),
-                                  );
-                                }}
-                                className="px-3 py-1.5 bg-[#0D6E62] hover:bg-[#0A584E] text-white text-xs font-semibold rounded-lg cursor-pointer"
-                              >
-                                Seleccionar cuenta y abonar
-                              </button>
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </div>
-          </div>
-        ) : (
-          <div className="bg-slate-50 border border-slate-200 rounded-xl p-8 text-center text-xs text-slate-500">
-            Selecciona un cliente arriba para desglosar su información completa (nombre, dirección, socio desde, límite de crédito) y todas sus compras pendientes por pagar.
-          </div>
-        )}
-      </section>
+      {/* Caja de abonos (Propuesta 3) */}
+      <CajaAbonosPanel
+        storeId={storeId}
+        data={data}
+        activeCashSession={activeCashSession}
+        readOnly={readOnly}
+        getAutoLateFee={getAutoLateFee}
+        selectedCustomerId={lookupCustomerId}
+        onSelectCustomerId={setLookupCustomerId}
+        onPaymentSuccess={(receipt) => setAbonoReceipt(receipt)}
+        onReload={onReload}
+        onGoToCash={onGoToCash}
+      />
 
       {/* Filters + Add */}
       <div className="no-print flex flex-wrap items-center justify-between gap-3">
@@ -1601,6 +1507,15 @@ export function ReceivablesView({
             </div>
           </div>
         </div>
+      )}
+
+      {abonoReceipt && data.store && (
+        <AbonoReceiptModal
+          store={data.store}
+          receipt={abonoReceipt}
+          branchName={data.branches?.find((b) => b.id === activeCashSession?.branchId)?.name}
+          onClose={() => setAbonoReceipt(null)}
+        />
       )}
     </div>
   );
