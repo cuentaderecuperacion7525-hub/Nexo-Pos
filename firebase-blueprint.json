@@ -1,0 +1,820 @@
+{
+  "entities": {
+    "Store": {
+      "title": "Store",
+      "description": "Configuracion general de la tienda y perfil del propietario.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "maxLength": 120 },
+        "currency": { "type": "string", "maxLength": 8 },
+        "taxRate": { "type": "number" },
+        "phone": { "type": "string", "maxLength": 40 },
+        "address": { "type": "string", "maxLength": 240 },
+        "rfc": { "type": "string", "maxLength": 24 },
+        "taxRegime": { "type": "string", "maxLength": 120 },
+        "postalCode": { "type": "string", "maxLength": 16 },
+        "municipality": { "type": "string", "maxLength": 80 },
+        "state": { "type": "string", "maxLength": 80 },
+        "ticketFooter": { "type": "string", "maxLength": 240 },
+        "ticketWidth": { "type": "string", "enum": ["80mm", "58mm"] },
+        "posTaxPolicy": { "type": "string", "enum": ["siempre", "nunca", "opcional"] },
+        "invoiceSeries": { "type": "string", "maxLength": 16 },
+        "invoiceNextFolio": { "type": "number" },
+        "quoteValidityDays": { "type": "number" },
+        "defaultCreditInterestRate": { "type": "number" },
+        "defaultCreditFrequency": { "type": "string", "enum": ["semanal", "quincenal", "mensual"] },
+        "defaultCreditInstallments": { "type": "number" },
+        "lockCreditTermsForStaff": { "type": "boolean" },
+        "defaultLateFeePct": { "type": "number" },
+        "defaultSellerCommissionPct": { "type": "number" },
+        "inventoryBlindPolicy": { "type": "string", "enum": ["siempre", "nunca", "opcional"] },
+        "labelFormat": { "type": "string", "enum": ["carta", "termica"] },
+        "defaultDeliveryFee": { "type": "number" },
+        "allowCashierEditDeliveryFee": { "type": "boolean" },
+        "dailySalesGoal": { "type": "number" },
+        "loyaltyEnabled": { "type": "boolean" },
+        "loyaltyEarnPerAmount": { "type": "number" },
+        "loyaltyPointValue": { "type": "number" },
+        "nextFolio": { "type": "number" },
+        "outOfStockPolicy": { "type": "string", "enum": ["permitir", "supervisor", "bloquear"] },
+        "requireSerialOnSale": { "type": "boolean" },
+        "costMethod": { "type": "string", "enum": ["ultimo_costo", "promedio_ponderado"] },
+        "transferOverdueDays": { "type": "number" },
+        "roleMaxDiscounts": { "type": "object", "description": "Descuento maximo (%) configurable por rol." },
+        "roleCanViewCosts": { "type": "object", "description": "Visibilidad de costos y utilidades configurable por rol." },
+        "maxCashWithdrawalNoAuth": { "type": "number", "description": "Monto maximo de retiro de caja sin autorizacion (0 = sin limite)." },
+        "requireAuthOnReturns": { "type": "boolean" },
+        "requireAuthBelowCost": { "type": "boolean" },
+        "requireAuthWaiveLateFee": { "type": "boolean" },
+        "closedPeriodUntil": { "type": "string", "maxLength": 32, "description": "Fecha YYYY-MM-DD hasta la cual el periodo contable esta cerrado y bloqueado." },
+        "inventoryFreezeActive": { "type": "boolean", "description": "Bloqueo global de operacion por inventario anual." },
+        "inventoryFreezeBranchIds": { "type": "array", "maxItems": 50, "items": { "type": "string", "maxLength": 128 }, "description": "Sucursales bloqueadas por inventario anual." },
+        "inventoryFreezeReason": { "type": "string", "maxLength": 200 },
+        "inventoryFreezeBy": { "type": "string", "maxLength": 120 },
+        "inventoryFreezeAt": { "type": "string", "maxLength": 40 },
+        "appVersion": { "type": "string", "maxLength": 24 },
+        "seeded": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "currency", "taxRate", "nextFolio", "appVersion", "seeded", "createdAt", "updatedAt"]
+    },
+    "StaffMember": {
+      "title": "StaffMember",
+      "description": "Empleado o colaborador con rol asignado dentro de la tienda.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "maxLength": 100 },
+        "email": { "type": "string", "maxLength": 160 },
+        "role": { "type": "string", "enum": ["owner", "admin", "manager", "cashier", "seller", "collector", "warehouse", "accountant"] },
+        "active": { "type": "boolean" },
+        "allowedBranchIds": { "type": "array", "maxItems": 50, "items": { "type": "string", "maxLength": 128 }, "description": "Sucursales asignadas al colaborador (vacio o ausente = todas)." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "email", "role", "active", "createdAt", "updatedAt"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Producto del catalogo multi-giro (abarrotes, ropa, muebles, linea blanca, electrodomesticos).",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "maxLength": 140 },
+        "sku": { "type": "string", "maxLength": 64 },
+        "barcode": { "type": "string", "maxLength": 64 },
+        "category": { "type": "string", "enum": ["abarrotes", "ropa", "muebles", "linea_blanca", "electrodomesticos", "otros"] },
+        "subcategory": { "type": "string", "maxLength": 80 },
+        "brand": { "type": "string", "maxLength": 80 },
+        "model": { "type": "string", "maxLength": 80 },
+        "location": { "type": "string", "maxLength": 80 },
+        "unit": { "type": "string", "enum": ["pieza", "kg", "g", "litro", "paquete", "caja"] },
+        "packSize": { "type": "number" },
+        "taxProfile": { "type": "string", "enum": ["general", "iva_0", "exento", "ieps"] },
+        "iepsRate": { "type": "number" },
+        "costPrice": { "type": "number" },
+        "salePrice": { "type": "number" },
+        "wholesalePrice": { "type": "number" },
+        "wholesaleMinQty": { "type": "number" },
+        "creditPrice": { "type": "number" },
+        "stock": { "type": "number" },
+        "reservedStock": { "type": "number" },
+        "branchStocksJson": { "type": "string", "maxLength": 2000 },
+        "branchPricesJson": { "type": "string", "maxLength": 2000 },
+        "minStock": { "type": "number" },
+        "variantSummary": { "type": "string", "maxLength": 120 },
+        "variantsJson": { "type": "string", "maxLength": 4000 },
+        "expiryDate": { "type": "string", "maxLength": 32 },
+        "warrantyMonths": { "type": "number" },
+        "trackSerial": { "type": "boolean" },
+        "availableSerialsJson": { "type": "string", "maxLength": 4000 },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "sku", "category", "unit", "costPrice", "salePrice", "stock", "minStock", "active", "createdAt", "updatedAt"]
+    },
+    "InventoryMove": {
+      "title": "InventoryMove",
+      "description": "Movimiento individual del kardex de inventario.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "productId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "productName": { "type": "string", "maxLength": 140 },
+        "type": { "type": "string", "enum": ["entrada", "salida", "venta", "ajuste", "merma", "devolucion", "compra"] },
+        "qty": { "type": "number" },
+        "previousStock": { "type": "number" },
+        "newStock": { "type": "number" },
+        "unitCost": { "type": "number" },
+        "totalCost": { "type": "number" },
+        "reason": { "type": "string", "maxLength": 200 },
+        "referenceId": { "type": "string", "maxLength": 128 },
+        "reversedMoveId": { "type": "string", "maxLength": 128 },
+        "isReversal": { "type": "boolean" },
+        "branchId": { "type": "string", "maxLength": 128 },
+        "branchName": { "type": "string", "maxLength": 100 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "userName": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "productId", "productName", "type", "qty", "previousStock", "newStock", "reason", "userId", "userName", "createdAt"]
+    },
+    "Customer": {
+      "title": "Customer",
+      "description": "Cliente de la tienda con perfil de credito y contacto.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "maxLength": 140 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "email": { "type": "string", "maxLength": 160 },
+        "address": { "type": "string", "maxLength": 240 },
+        "rfcOrId": { "type": "string", "maxLength": 64 },
+        "taxRegime": { "type": "string", "maxLength": 120 },
+        "cfdiUse": { "type": "string", "maxLength": 120 },
+        "references": { "type": "string", "maxLength": 240 },
+        "guarantorName": { "type": "string", "maxLength": 140 },
+        "guarantorPhone": { "type": "string", "maxLength": 40 },
+        "creditTermDays": { "type": "number" },
+        "blockOnOverdue": { "type": "boolean" },
+        "creditLimit": { "type": "number" },
+        "creditBalance": { "type": "number" },
+        "points": { "type": "number" },
+        "notes": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "phone", "creditLimit", "creditBalance", "points", "createdAt", "updatedAt"]
+    },
+    "Supplier": {
+      "title": "Supplier",
+      "description": "Proveedor de mercancia con saldo y dias de credito.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "maxLength": 140 },
+        "contactName": { "type": "string", "maxLength": 120 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "email": { "type": "string", "maxLength": 160 },
+        "address": { "type": "string", "maxLength": 240 },
+        "paymentTermsDays": { "type": "number" },
+        "balanceOwed": { "type": "number" },
+        "notes": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "phone", "paymentTermsDays", "balanceOwed", "createdAt", "updatedAt"]
+    },
+    "Sale": {
+      "title": "Sale",
+      "description": "Encabezado de venta, apartado o cotizacion.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "folio": { "type": "string", "maxLength": 40 },
+        "saleType": { "type": "string", "enum": ["contado", "credito", "apartado", "cotizacion"] },
+        "customerId": { "type": "string", "maxLength": 128 },
+        "customerName": { "type": "string", "maxLength": 140 },
+        "subtotal": { "type": "number" },
+        "discount": { "type": "number" },
+        "tax": { "type": "number" },
+        "total": { "type": "number" },
+        "downPayment": { "type": "number" },
+        "amountPaid": { "type": "number" },
+        "changeGiven": { "type": "number" },
+        "balanceDue": { "type": "number" },
+        "paymentMethod": { "type": "string", "enum": ["efectivo", "tarjeta", "transferencia", "vales", "mixto", "credito"] },
+        "paymentBreakdownCash": { "type": "number" },
+        "paymentBreakdownCard": { "type": "number" },
+        "paymentBreakdownTransfer": { "type": "number" },
+        "paymentBreakdownVoucher": { "type": "number" },
+        "pointsRedeemed": { "type": "number" },
+        "pointsEarned": { "type": "number" },
+        "itemCount": { "type": "number" },
+        "itemsSummary": { "type": "string", "maxLength": 400 },
+        "status": { "type": "string", "enum": ["completada", "pendiente", "cancelada"] },
+        "cashSessionId": { "type": "string", "maxLength": 128 },
+        "branchId": { "type": "string", "maxLength": 128 },
+        "branchName": { "type": "string", "maxLength": 100 },
+        "notes": { "type": "string", "maxLength": 300 },
+        "invoiceStatus": { "type": "string", "enum": ["ninguna", "emitida"] },
+        "invoiceFolio": { "type": "string", "maxLength": 40 },
+        "invoicedAt": { "type": "string", "maxLength": 40 },
+        "invoicedBy": { "type": "string", "maxLength": 120 },
+        "invoiceRfc": { "type": "string", "maxLength": 24 },
+        "invoiceFiscalName": { "type": "string", "maxLength": 160 },
+        "invoiceTaxRegime": { "type": "string", "maxLength": 120 },
+        "invoiceCfdiUse": { "type": "string", "maxLength": 120 },
+        "invoicePostalCode": { "type": "string", "maxLength": 16 },
+        "invoiceAddress": { "type": "string", "maxLength": 240 },
+        "invoiceNotes": { "type": "string", "maxLength": 300 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "userName": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "folio", "saleType", "customerName", "subtotal", "discount", "tax", "total", "downPayment", "amountPaid", "changeGiven", "balanceDue", "paymentMethod", "itemCount", "itemsSummary", "status", "userId", "userName", "createdAt", "updatedAt"]
+    },
+    "SaleItem": {
+      "title": "SaleItem",
+      "description": "Renglon normalizado de una venta.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "productId": { "type": "string", "maxLength": 128 },
+        "productName": { "type": "string", "maxLength": 140 },
+        "sku": { "type": "string", "maxLength": 64 },
+        "category": { "type": "string", "maxLength": 40 },
+        "unit": { "type": "string", "maxLength": 24 },
+        "qty": { "type": "number" },
+        "unitPrice": { "type": "number" },
+        "costPrice": { "type": "number" },
+        "discount": { "type": "number" },
+        "total": { "type": "number" },
+        "serialNumber": { "type": "string", "maxLength": 80 },
+        "variant": { "type": "string", "maxLength": 80 }
+      },
+      "required": ["ownerId", "productId", "productName", "qty", "unitPrice", "costPrice", "discount", "total"]
+    },
+    "Receivable": {
+      "title": "Receivable",
+      "description": "Cuenta por cobrar (credito, apartado o fiado).",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "saleId": { "type": "string", "maxLength": 128 },
+        "folio": { "type": "string", "maxLength": 40 },
+        "customerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerName": { "type": "string", "maxLength": 140 },
+        "customerPhone": { "type": "string", "maxLength": 40 },
+        "kind": { "type": "string", "enum": ["credito", "apartado", "fiado"] },
+        "originalAmount": { "type": "number" },
+        "downPayment": { "type": "number" },
+        "financedAmount": { "type": "number" },
+        "interestRate": { "type": "number" },
+        "totalWithInterest": { "type": "number" },
+        "paidAmount": { "type": "number" },
+        "balanceDue": { "type": "number" },
+        "installmentCount": { "type": "number" },
+        "paidInstallments": { "type": "number" },
+        "installmentAmount": { "type": "number" },
+        "frequency": { "type": "string", "enum": ["semanal", "quincenal", "mensual"] },
+        "nextDueDate": { "type": "string", "maxLength": 32 },
+        "dueDate": { "type": "string", "maxLength": 32 },
+        "status": { "type": "string", "enum": ["corriente", "vencida", "liquidada"] },
+        "lateFeeAmount": { "type": "number" },
+        "merchandiseStatus": { "type": "string", "enum": ["retenida", "entregada", "cancelada"] },
+        "stockReserved": { "type": "boolean" },
+        "notes": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "folio", "customerId", "customerName", "kind", "originalAmount", "downPayment", "financedAmount", "interestRate", "totalWithInterest", "paidAmount", "balanceDue", "installmentCount", "paidInstallments", "installmentAmount", "frequency", "nextDueDate", "dueDate", "status", "createdAt", "updatedAt"]
+    },
+    "ReceivablePayment": {
+      "title": "ReceivablePayment",
+      "description": "Abono aplicado a una cuenta por cobrar.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "receivableId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "amount": { "type": "number" },
+        "lateFeeAdded": { "type": "number" },
+        "method": { "type": "string", "enum": ["efectivo", "tarjeta", "transferencia"] },
+        "previousBalance": { "type": "number" },
+        "newBalance": { "type": "number" },
+        "cashSessionId": { "type": "string", "maxLength": 128 },
+        "notes": { "type": "string", "maxLength": 240 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "userName": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "receivableId", "amount", "method", "previousBalance", "newBalance", "userId", "userName", "createdAt"]
+    },
+    "Payable": {
+      "title": "Payable",
+      "description": "Cuenta por pagar a proveedor.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "supplierId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "supplierName": { "type": "string", "maxLength": 140 },
+        "invoiceNumber": { "type": "string", "maxLength": 64 },
+        "purchaseId": { "type": "string", "maxLength": 128 },
+        "concept": { "type": "string", "maxLength": 200 },
+        "originalAmount": { "type": "number" },
+        "paidAmount": { "type": "number" },
+        "balanceDue": { "type": "number" },
+        "issueDate": { "type": "string", "maxLength": 32 },
+        "dueDate": { "type": "string", "maxLength": 32 },
+        "status": { "type": "string", "enum": ["pendiente", "parcial", "vencida", "pagada"] },
+        "notes": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "supplierId", "supplierName", "invoiceNumber", "concept", "originalAmount", "paidAmount", "balanceDue", "issueDate", "dueDate", "status", "createdAt", "updatedAt"]
+    },
+    "PayablePayment": {
+      "title": "PayablePayment",
+      "description": "Pago o abono aplicado a una cuenta por pagar.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "payableId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "amount": { "type": "number" },
+        "method": { "type": "string", "enum": ["efectivo", "tarjeta", "transferencia"] },
+        "source": { "type": "string", "enum": ["caja", "banco"] },
+        "previousBalance": { "type": "number" },
+        "newBalance": { "type": "number" },
+        "cashSessionId": { "type": "string", "maxLength": 128 },
+        "notes": { "type": "string", "maxLength": 240 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "userName": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "payableId", "amount", "method", "source", "previousBalance", "newBalance", "userId", "userName", "createdAt"]
+    },
+    "Purchase": {
+      "title": "Purchase",
+      "description": "Registro de compra y recepcion de mercancia.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "folio": { "type": "string", "maxLength": 40 },
+        "supplierId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "supplierName": { "type": "string", "maxLength": 140 },
+        "paymentType": { "type": "string", "enum": ["contado", "credito"] },
+        "invoiceNumber": { "type": "string", "maxLength": 64 },
+        "total": { "type": "number" },
+        "itemCount": { "type": "number" },
+        "itemsSummary": { "type": "string", "maxLength": 400 },
+        "linesJson": { "type": "string", "maxLength": 8000 },
+        "status": { "type": "string", "enum": ["recibida", "pendiente", "cancelada"] },
+        "branchId": { "type": "string", "maxLength": 128 },
+        "branchName": { "type": "string", "maxLength": 100 },
+        "notes": { "type": "string", "maxLength": 300 },
+        "receivedAt": { "type": "string", "maxLength": 40 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "userName": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "folio", "supplierId", "supplierName", "paymentType", "invoiceNumber", "total", "itemCount", "itemsSummary", "status", "userId", "userName", "createdAt", "updatedAt"]
+    },
+    "CashSession": {
+      "title": "CashSession",
+      "description": "Turno y corte de caja (X/Z).",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "status": { "type": "string", "enum": ["abierta", "cerrada"] },
+        "openingFund": { "type": "number" },
+        "cashSales": { "type": "number" },
+        "cardSales": { "type": "number" },
+        "transferSales": { "type": "number" },
+        "voucherSales": { "type": "number" },
+        "creditDownPayments": { "type": "number" },
+        "receivableCollectionsCash": { "type": "number" },
+        "payablePaymentsCash": { "type": "number" },
+        "cashIn": { "type": "number" },
+        "cashOut": { "type": "number" },
+        "expectedCash": { "type": "number" },
+        "countedCash": { "type": "number" },
+        "difference": { "type": "number" },
+        "openedBy": { "type": "string", "maxLength": 120 },
+        "closedBy": { "type": "string", "maxLength": 120 },
+        "branchId": { "type": "string", "maxLength": 128 },
+        "branchName": { "type": "string", "maxLength": 100 },
+        "notes": { "type": "string", "maxLength": 300 },
+        "openedAt": { "type": "string", "maxLength": 40 },
+        "closedAt": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "status", "openingFund", "cashSales", "cardSales", "transferSales", "creditDownPayments", "receivableCollectionsCash", "payablePaymentsCash", "cashIn", "cashOut", "expectedCash", "openedBy", "openedAt", "createdAt", "updatedAt"]
+    },
+    "CashMovement": {
+      "title": "CashMovement",
+      "description": "Entrada o salida manual de efectivo en caja.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "cashSessionId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "type": { "type": "string", "enum": ["entrada", "salida"] },
+        "category": { "type": "string", "enum": ["gasto", "proveedor", "retiro", "fondo", "cobro", "otro"] },
+        "amount": { "type": "number" },
+        "description": { "type": "string", "maxLength": 240 },
+        "branchId": { "type": "string", "maxLength": 128 },
+        "branchName": { "type": "string", "maxLength": 100 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "userName": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "cashSessionId", "type", "category", "amount", "description", "userId", "userName", "createdAt"]
+    },
+    "Expense": {
+      "title": "Expense",
+      "description": "Gasto operativo del negocio.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "category": { "type": "string", "enum": ["renta", "luz", "agua", "internet", "sueldos", "transporte", "limpieza", "papeleria", "mantenimiento", "otro"] },
+        "description": { "type": "string", "maxLength": 240 },
+        "amount": { "type": "number" },
+        "method": { "type": "string", "enum": ["efectivo", "tarjeta", "transferencia"] },
+        "date": { "type": "string", "maxLength": 32 },
+        "recurring": { "type": "boolean" },
+        "cashSessionId": { "type": "string", "maxLength": 128 },
+        "branchId": { "type": "string", "maxLength": 128 },
+        "branchName": { "type": "string", "maxLength": 100 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "category", "description", "amount", "method", "date", "recurring", "userId", "createdAt"]
+    },
+    "Delivery": {
+      "title": "Delivery",
+      "description": "Entrega a domicilio para muebles y electrodomesticos.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "saleId": { "type": "string", "maxLength": 128 },
+        "folio": { "type": "string", "maxLength": 40 },
+        "customerId": { "type": "string", "maxLength": 128 },
+        "customerName": { "type": "string", "maxLength": 140 },
+        "customerPhone": { "type": "string", "maxLength": 40 },
+        "address": { "type": "string", "maxLength": 240 },
+        "itemsSummary": { "type": "string", "maxLength": 300 },
+        "scheduledDate": { "type": "string", "maxLength": 32 },
+        "driverName": { "type": "string", "maxLength": 100 },
+        "deliveryFee": { "type": "number" },
+        "status": { "type": "string", "enum": ["pendiente", "en_ruta", "entregada", "cancelada"] },
+        "recipientName": { "type": "string", "maxLength": 120 },
+        "signatureSvgPath": { "type": "string", "maxLength": 6000 },
+        "deliveredAt": { "type": "string", "maxLength": 40 },
+        "installedNotes": { "type": "string", "maxLength": 240 },
+        "notes": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "folio", "customerName", "address", "itemsSummary", "scheduledDate", "deliveryFee", "status", "createdAt", "updatedAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Registro de auditoria de movimientos criticos.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "action": { "type": "string", "maxLength": 80 },
+        "entityType": { "type": "string", "maxLength": 60 },
+        "entityId": { "type": "string", "maxLength": 128 },
+        "summary": { "type": "string", "maxLength": 300 },
+        "category": { "type": "string", "enum": ["operacion", "autorizacion", "reimpresion", "seguridad"] },
+        "beforeValue": { "type": "string", "maxLength": 300 },
+        "afterValue": { "type": "string", "maxLength": 300 },
+        "authorizedBy": { "type": "string", "maxLength": 120 },
+        "branchName": { "type": "string", "maxLength": 100 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "userName": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "action", "entityType", "entityId", "summary", "userId", "userName", "createdAt"]
+    },
+    "ReturnRecord": {
+      "title": "ReturnRecord",
+      "description": "Devolucion, cambio o nota de credito de venta.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "folio": { "type": "string", "maxLength": 40 },
+        "saleFolio": { "type": "string", "maxLength": 40 },
+        "customerId": { "type": "string", "maxLength": 128 },
+        "customerName": { "type": "string", "maxLength": 140 },
+        "productId": { "type": "string", "maxLength": 128 },
+        "productName": { "type": "string", "maxLength": 140 },
+        "variant": { "type": "string", "maxLength": 80 },
+        "serialNumber": { "type": "string", "maxLength": 80 },
+        "qty": { "type": "number" },
+        "amount": { "type": "number" },
+        "resolution": { "type": "string", "enum": ["efectivo", "transferencia", "nota_credito", "cambio"] },
+        "reason": { "type": "string", "maxLength": 240 },
+        "returnToStock": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["activa", "aplicada", "reembolsada"] },
+        "cashSessionId": { "type": "string", "maxLength": 128 },
+        "branchId": { "type": "string", "maxLength": 128 },
+        "branchName": { "type": "string", "maxLength": 100 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "userName": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "folio", "customerName", "productName", "qty", "amount", "resolution", "reason", "returnToStock", "status", "userId", "userName", "createdAt", "updatedAt"]
+    },
+    "WarrantyTicket": {
+      "title": "WarrantyTicket",
+      "description": "Ticket de garantia o servicio tecnico para muebles y electrodomesticos.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "folio": { "type": "string", "maxLength": 40 },
+        "saleFolio": { "type": "string", "maxLength": 40 },
+        "customerName": { "type": "string", "maxLength": 140 },
+        "customerPhone": { "type": "string", "maxLength": 40 },
+        "productName": { "type": "string", "maxLength": 140 },
+        "serialNumber": { "type": "string", "maxLength": 80 },
+        "purchaseDate": { "type": "string", "maxLength": 32 },
+        "warrantyEndDate": { "type": "string", "maxLength": 32 },
+        "issue": { "type": "string", "maxLength": 300 },
+        "technicianOrProvider": { "type": "string", "maxLength": 120 },
+        "repairCost": { "type": "number" },
+        "status": { "type": "string", "enum": ["recibido", "diagnostico", "reparacion", "listo", "entregado", "rechazado"] },
+        "notes": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "folio", "customerName", "productName", "purchaseDate", "warrantyEndDate", "issue", "repairCost", "status", "createdAt", "updatedAt"]
+    },
+    "Promotion": {
+      "title": "Promotion",
+      "description": "Promocion o regla de descuento comercial.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "maxLength": 120 },
+        "kind": { "type": "string", "enum": ["porcentaje", "monto_fijo", "2x1", "mayoreo"] },
+        "value": { "type": "number" },
+        "scope": { "type": "string", "enum": ["todas", "abarrotes", "ropa", "muebles", "linea_blanca", "electrodomesticos", "otros"] },
+        "minAmount": { "type": "number" },
+        "startDate": { "type": "string", "maxLength": 32 },
+        "endDate": { "type": "string", "maxLength": 32 },
+        "active": { "type": "boolean" },
+        "notes": { "type": "string", "maxLength": 240 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "kind", "value", "scope", "minAmount", "active", "createdAt", "updatedAt"]
+    },
+    "Combo": {
+      "title": "Combo",
+      "description": "Paquete, kit o combo de productos con precio especial.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "maxLength": 120 },
+        "description": { "type": "string", "maxLength": 240 },
+        "category": { "type": "string", "enum": ["todas", "abarrotes", "ropa", "muebles", "linea_blanca", "electrodomesticos", "otros"] },
+        "price": { "type": "number" },
+        "regularPrice": { "type": "number" },
+        "itemsJson": { "type": "string", "maxLength": 4000 },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "category", "price", "regularPrice", "itemsJson", "active", "createdAt", "updatedAt"]
+    },
+    "BankAccount": {
+      "title": "BankAccount",
+      "description": "Cuenta bancaria, terminal o caja fuerte para conciliacion.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "maxLength": 100 },
+        "bankName": { "type": "string", "maxLength": 80 },
+        "accountLast4": { "type": "string", "maxLength": 16 },
+        "kind": { "type": "string", "enum": ["banco", "terminal", "caja_fuerte", "billetera"] },
+        "openingBalance": { "type": "number" },
+        "currentBalance": { "type": "number" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "kind", "openingBalance", "currentBalance", "active", "createdAt", "updatedAt"]
+    },
+    "BankMovement": {
+      "title": "BankMovement",
+      "description": "Deposito, retiro, comision o transferencia bancaria conciliable.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "accountId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "accountName": { "type": "string", "maxLength": 100 },
+        "type": { "type": "string", "enum": ["deposito", "retiro", "comision", "transferencia_in", "transferencia_out"] },
+        "amount": { "type": "number" },
+        "concept": { "type": "string", "maxLength": 200 },
+        "date": { "type": "string", "maxLength": 32 },
+        "reference": { "type": "string", "maxLength": 80 },
+        "reconciled": { "type": "boolean" },
+        "userId": { "type": "string", "maxLength": 128 },
+        "userName": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "accountId", "accountName", "type", "amount", "concept", "date", "reconciled", "userId", "userName", "createdAt"]
+    },
+    "AccessCredential": {
+      "title": "AccessCredential",
+      "description": "Credenciales de inicio de sesion por usuario y rol cifradas con PBKDF2-SHA256 y salt unico para acceso multi-sucursal.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "operatorId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "username": { "type": "string", "minLength": 3, "maxLength": 64, "pattern": "^[a-z0-9._\\-]{3,64}$" },
+        "displayName": { "type": "string", "maxLength": 100 },
+        "role": { "type": "string", "enum": ["owner", "admin", "manager", "cashier", "seller", "collector", "warehouse", "accountant"] },
+        "salt": { "type": "string", "minLength": 16, "maxLength": 64 },
+        "passwordHash": { "type": "string", "minLength": 32, "maxLength": 128 },
+        "iterations": { "type": "number" },
+        "active": { "type": "boolean" },
+        "allowedBranchIds": { "type": "array", "maxItems": 50, "items": { "type": "string", "maxLength": 128 }, "description": "Sucursales asignadas al acceso (vacio o ausente = todas)." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "operatorId", "username", "displayName", "role", "salt", "passwordHash", "iterations", "active", "createdAt", "updatedAt"]
+    },
+    "Branch": {
+      "title": "Branch",
+      "description": "Sucursal del negocio con caja, ventas, cortes, folios e inventario independientes.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "maxLength": 100 },
+        "address": { "type": "string", "maxLength": 240 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "folioPrefix": { "type": "string", "maxLength": 16 },
+        "nextFolio": { "type": "number" },
+        "active": { "type": "boolean" },
+        "isDefault": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "active", "isDefault", "createdAt", "updatedAt"]
+    },
+    "StockTransfer": {
+      "title": "StockTransfer",
+      "description": "Traspaso de mercancia entre sucursales con control en transito y confirmacion de recepcion.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "folio": { "type": "string", "maxLength": 40 },
+        "shipmentFolio": { "type": "string", "maxLength": 40 },
+        "productId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "productName": { "type": "string", "maxLength": 140 },
+        "sku": { "type": "string", "maxLength": 64 },
+        "fromBranchId": { "type": "string", "maxLength": 128 },
+        "fromBranchName": { "type": "string", "maxLength": 100 },
+        "toBranchId": { "type": "string", "maxLength": 128 },
+        "toBranchName": { "type": "string", "maxLength": 100 },
+        "qty": { "type": "number" },
+        "receivedQty": { "type": "number" },
+        "missingQty": { "type": "number" },
+        "missingResolution": { "type": "string", "enum": ["regresar_origen", "pendiente_transito", "merma", "discrepancia"] },
+        "discrepancyParty": { "type": "string", "enum": ["origen", "destino", "traslado"] },
+        "discrepancyStatus": { "type": "string", "enum": ["abierta", "resuelta"] },
+        "discrepancyNotes": { "type": "string", "maxLength": 300 },
+        "resolvedBy": { "type": "string", "maxLength": 120 },
+        "resolvedAt": { "type": "string", "maxLength": 40 },
+        "unitCost": { "type": "number" },
+        "status": { "type": "string", "enum": ["en_transito", "recibido", "con_discrepancia", "cancelado"] },
+        "notes": { "type": "string", "maxLength": 300 },
+        "sentBy": { "type": "string", "maxLength": 120 },
+        "receivedBy": { "type": "string", "maxLength": 120 },
+        "receivedAt": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "folio", "productId", "productName", "fromBranchId", "fromBranchName", "toBranchId", "toBranchName", "qty", "unitCost", "status", "sentBy", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/stores/{storeId}": {
+      "schema": { "$ref": "#/entities/Store" },
+      "description": "Perfil y configuracion de la tienda."
+    },
+    "/stores/{storeId}/staff/{staffId}": {
+      "schema": { "$ref": "#/entities/StaffMember" },
+      "description": "Equipo y roles de la tienda."
+    },
+    "/stores/{storeId}/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Catalogo multi-giro e inventario."
+    },
+    "/stores/{storeId}/inventoryMoves/{moveId}": {
+      "schema": { "$ref": "#/entities/InventoryMove" },
+      "description": "Historial Kardex de inventario."
+    },
+    "/stores/{storeId}/customers/{customerId}": {
+      "schema": { "$ref": "#/entities/Customer" },
+      "description": "Directorio de clientes y saldos."
+    },
+    "/stores/{storeId}/suppliers/{supplierId}": {
+      "schema": { "$ref": "#/entities/Supplier" },
+      "description": "Proveedores y saldos por pagar."
+    },
+    "/stores/{storeId}/sales/{saleId}": {
+      "schema": { "$ref": "#/entities/Sale" },
+      "description": "Ventas, apartados y cotizaciones."
+    },
+    "/stores/{storeId}/sales/{saleId}/items/{itemId}": {
+      "schema": { "$ref": "#/entities/SaleItem" },
+      "description": "Detalle normalizado de cada venta."
+    },
+    "/stores/{storeId}/receivables/{receivableId}": {
+      "schema": { "$ref": "#/entities/Receivable" },
+      "description": "Cuentas por cobrar (CxC)."
+    },
+    "/stores/{storeId}/receivables/{receivableId}/payments/{paymentId}": {
+      "schema": { "$ref": "#/entities/ReceivablePayment" },
+      "description": "Abonos de cuentas por cobrar."
+    },
+    "/stores/{storeId}/payables/{payableId}": {
+      "schema": { "$ref": "#/entities/Payable" },
+      "description": "Cuentas por pagar (CxP)."
+    },
+    "/stores/{storeId}/payables/{payableId}/payments/{paymentId}": {
+      "schema": { "$ref": "#/entities/PayablePayment" },
+      "description": "Pagos a cuentas por pagar."
+    },
+    "/stores/{storeId}/purchases/{purchaseId}": {
+      "schema": { "$ref": "#/entities/Purchase" },
+      "description": "Compras y recepcion de mercancia."
+    },
+    "/stores/{storeId}/cashSessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/CashSession" },
+      "description": "Sesiones y cortes de caja."
+    },
+    "/stores/{storeId}/cashMovements/{movementId}": {
+      "schema": { "$ref": "#/entities/CashMovement" },
+      "description": "Entradas y salidas de caja."
+    },
+    "/stores/{storeId}/expenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/Expense" },
+      "description": "Gastos operativos."
+    },
+    "/stores/{storeId}/deliveries/{deliveryId}": {
+      "schema": { "$ref": "#/entities/Delivery" },
+      "description": "Entregas a domicilio."
+    },
+    "/stores/{storeId}/auditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Bitacora de auditoria."
+    },
+    "/stores/{storeId}/returns/{returnId}": {
+      "schema": { "$ref": "#/entities/ReturnRecord" },
+      "description": "Devoluciones, cambios y notas de credito."
+    },
+    "/stores/{storeId}/warranties/{warrantyId}": {
+      "schema": { "$ref": "#/entities/WarrantyTicket" },
+      "description": "Garantias y servicio tecnico."
+    },
+    "/stores/{storeId}/promotions/{promotionId}": {
+      "schema": { "$ref": "#/entities/Promotion" },
+      "description": "Promociones y descuentos."
+    },
+    "/stores/{storeId}/combos/{comboId}": {
+      "schema": { "$ref": "#/entities/Combo" },
+      "description": "Combos, kits y paquetes de productos."
+    },
+    "/stores/{storeId}/bankAccounts/{accountId}": {
+      "schema": { "$ref": "#/entities/BankAccount" },
+      "description": "Cuentas bancarias, terminales y cajas fuertes."
+    },
+    "/stores/{storeId}/bankMovements/{movementId}": {
+      "schema": { "$ref": "#/entities/BankMovement" },
+      "description": "Movimientos y conciliacion bancaria."
+    },
+    "/stores/{storeId}/accessCredentials/{credId}": {
+      "schema": { "$ref": "#/entities/AccessCredential" },
+      "description": "Credenciales cifradas de usuarios y roles sincronizadas en la nube."
+    },
+    "/stores/{storeId}/branches/{branchId}": {
+      "schema": { "$ref": "#/entities/Branch" },
+      "description": "Sucursales operativas del negocio."
+    },
+    "/stores/{storeId}/stockTransfers/{transferId}": {
+      "schema": { "$ref": "#/entities/StockTransfer" },
+      "description": "Traspasos en transito e historial entre sucursales."
+    }
+  }
+}

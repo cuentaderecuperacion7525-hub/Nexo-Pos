@@ -1,0 +1,6 @@
+{
+  "name": "CajaClara POS",
+  "description": "Sistema de punto de venta y administracion comercial para abarrotes, ropa, muebles y electrodomesticos con ventas de contado, credito con enganche, cuentas por cobrar, cuentas por pagar e inventario.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
